@@ -11,6 +11,39 @@ import type { ChunkType } from '../../types';
 import { ChunkFrom } from '../../types';
 import { DefaultGeneratedFile, DefaultGeneratedFileWithType } from './file';
 
+/**
+ * Attempt to repair common JSON syntax errors from LLM output
+ */
+function tryRepairJson(input: string): Record<string, any> | null {
+  let repaired = input.trim();
+
+  // Fix 1: Add missing quotes around property names
+  // {command:"value"} -> {"command":"value"}
+  repaired = repaired.replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g, '$1"$2":');
+
+  // Fix 2: Replace single quotes with double quotes
+  // {'key':'value'} -> {"key":"value"}
+  repaired = repaired.replace(/'/g, '"');
+
+  // Fix 3: Remove trailing commas before } or ]
+  // {"a":1,} -> {"a":1}
+  repaired = repaired.replace(/,(\s*[}\]])/g, '$1');
+
+  // Fix 4: Fix missing quote before property name after comma
+  // {"a":"b",c":"d"} -> {"a":"b","c":"d"}
+  repaired = repaired.replace(/,([a-zA-Z_][a-zA-Z0-9_]*)"/g, ',"$1"');
+
+  // Fix 5: Fix missing opening quote for string values (common error)
+  // {"key":value"} -> {"key":"value"}
+  repaired = repaired.replace(/:([a-zA-Z][^",}\]]*)"(\s*[,}\]])/g, ':"$1"$2');
+
+  try {
+    return JSON.parse(repaired);
+  } catch {
+    return null;
+  }
+}
+
 export type StreamPart =
   | Exclude<LanguageModelV2StreamPart, { type: 'finish' }>
   | {
@@ -136,11 +169,18 @@ export function convertFullStreamChunkToMastra(value: StreamPart, ctx: { runId: 
         try {
           toolCallInput = JSON.parse(value.input);
         } catch (error) {
-          console.error('Error converting tool call input to JSON', {
-            error,
-            input: value.input,
-          });
-          toolCallInput = undefined;
+          // Try to repair common JSON errors from LLM output
+          const repaired = tryRepairJson(value.input);
+          if (repaired) {
+            console.log('[JSON Repair] Fixed malformed JSON for tool:', value.toolName);
+            toolCallInput = repaired;
+          } else {
+            console.error('Error converting tool call input to JSON');
+            console.error('  Tool:', value.toolName);
+            console.error('  Raw input:', JSON.stringify(value.input));
+            console.error('  Error:', error instanceof Error ? error.message : String(error));
+            toolCallInput = undefined;
+          }
         }
       }
 

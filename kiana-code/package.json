@@ -1,0 +1,58 @@
+{
+  "name": "@kiana/code",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Headless code assistant CLI using Mastra",
+  "type": "module",
+  "main": "dist/lib/index.js",
+  "types": "dist/lib/index.d.ts",
+  "bin": {
+    "kiana-code": "./dist/index.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/lib/index.d.ts",
+        "default": "./dist/lib/index.js"
+      }
+    },
+    "./tools": {
+      "import": {
+        "types": "./dist/lib/tools/index.d.ts",
+        "default": "./dist/lib/tools/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup --config tsup.config.ts",
+    "dev": "tsup --config tsup.config.ts --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mastra/core": "workspace:^",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "commander": "^14.0.2",
+    "diff": "^7.0.0",
+    "glob": "^11.0.0",
+    "picocolors": "^1.1.1",
+    "which": "^4.0.0",
+    "zod": "^3.25.0",
+    "zod-to-json-schema": "^3.24.5"
+  },
+  "devDependencies": {
+    "@types/diff": "^7.0.0",
+    "@types/node": "22.13.17",
+    "@types/which": "^3.0.0",
+    "dotenv": "^17.2.3",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.3",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
